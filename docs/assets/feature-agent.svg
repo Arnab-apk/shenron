@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="Skippy coding agent">
+<title>Skippy coding agent</title>
+<g fill="none" stroke="#56C0F2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<path d="M19 18 L7 32 L19 46"/>
+<path d="M45 18 L57 32 L45 46"/>
+</g>
+<path d="M32 19 C33 29 35 31 45 32 C35 33 33 35 32 45 C31 35 29 33 19 32 C29 31 31 29 32 19Z" fill="#56C0F2"/>
+</svg>

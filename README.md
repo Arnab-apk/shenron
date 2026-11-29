@@ -1,300 +1,316 @@
-# Skippy Collaborative IDE
+<div align="center">
 
-Skippy Collaborative IDE is a browser-based collaborative coding environment that combines:
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/hero-light.svg">
+  <img alt="Skippy Collaborative IDE: pair-program with your team and an agent" src="docs/assets/hero-dark.svg" width="100%">
+</picture>
 
-- a Monaco-powered frontend for editing and running code,
-- a Yjs WebSocket collaboration server for real-time shared editing,
-- a FastAPI backend for code execution and integration endpoints,
-- the Python Skippy harness for agentic coding with Ollama and OpenRouter providers.
+<h3>Pair-program with your team <i>and</i> an agent.</h3>
 
-The project is designed for pair-programming and AI-assisted development in a shared workspace, with live room-based editing and a single model-driven coding loop per room.
+<p>
+A self-hosted, browser-based IDE. Edit code live together in Monaco, share real terminals,<br>
+and let <b>Skippy</b> edit the same project. Every agent run is checkpointed, so you can diff it and roll it back.
+</p>
 
-## What this project does
+<p>
+  <a href="#-quick-start"><b>Quick start</b></a> ·
+  <a href="#-features"><b>Features</b></a> ·
+  <a href="#-how-it-works"><b>Architecture</b></a> ·
+  <a href="#-configuration"><b>Configuration</b></a> ·
+  <a href="#-development"><b>Development</b></a>
+</p>
 
-This repository starts a complete local development stack from one root command:
+<p>
+  <img alt="React 19" src="https://img.shields.io/badge/React-19-56C0F2?style=flat-square&logo=react&logoColor=white&labelColor=111118">
+  <img alt="Monaco" src="https://img.shields.io/badge/Monaco-0.53-56C0F2?style=flat-square&logo=visualstudiocode&logoColor=white&labelColor=111118">
+  <img alt="Yjs CRDT" src="https://img.shields.io/badge/CRDT-Yjs-56C0F2?style=flat-square&labelColor=111118">
+  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-0.115-56C0F2?style=flat-square&logo=fastapi&logoColor=white&labelColor=111118">
+  <img alt="Ollama and OpenRouter" src="https://img.shields.io/badge/LLM-Ollama%20%C2%B7%20OpenRouter-56C0F2?style=flat-square&logo=ollama&logoColor=white&labelColor=111118">
+  <img alt="Node 18+ and Python 3.10+" src="https://img.shields.io/badge/node-%E2%89%A518-4ADE80?style=flat-square&logo=nodedotjs&logoColor=white&labelColor=111118">
+  <img alt="Python 3.10+" src="https://img.shields.io/badge/python-%E2%89%A53.10-4ADE80?style=flat-square&logo=python&logoColor=white&labelColor=111118">
+</p>
 
-- IDE frontend: http://localhost:3100
-- Python API backend: http://localhost:8100
-- Collaboration server: http://localhost:4100
+</div>
 
-The application lets two or more people collaborate in a room, share files, edit code together, and ask the Skippy agent to make changes to the shared project state. The harness can use locally installed Ollama models or an OpenRouter API key, and it validates tool support before executing file and shell actions.
+<!-- TODO: drop a short demo here (two cursors + Skippy editing in one room).
+     Drag an MP4 into the GitHub editor and paste the user-attachments URL on its own line. -->
 
-## Architecture
+<br>
 
-```text
-+--------------------------+
-| Browser / IDE client     |
-| React + Vite + Monaco    |
-| Yjs collaboration        |
-+------------+-------------+
-             |
-             v
-+--------------------------+
-| skippy_paradox/frontend  |
-| UI, editor, room state, |
-| harness panel, GitHub    |
-| push/import workflows    |
-+------------+-------------+
-             |
-             +---------------------------+
-             |                           |
-             v                           v
-+--------------------+     +---------------------------+
-| skippy_paradox/backend |  | skippy_paradox/backend-socket |
-| FastAPI service     |  | Node.js + ws + Yjs         |
-| - /api/auth         |  | - room lifecycle          |
-| - /api/github       |  | - file sharing            |
-| - /api/judge0      |  | - document sync           |
-| - /api/harness      |  | - peer awareness          |
-+--------------------+  +---------------------------+
-             |
-             v
-+------------------------------+
-| Skippy_harness               |
-| Python coding agent          |
-| Ollama / OpenRouter backends |
-| file tools + shell approval  |
-+------------------------------+
-```
+## ✦ Features
 
-## Key features
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <img src="docs/assets/feature-collab.svg" width="40" alt=""><br>
+      <b>Real-time rooms</b><br>
+      <sub>Yjs CRDT editing in Monaco with live cursors. The host approves who joins. Includes room chat and a peer-to-peer WebRTC voice lobby.</sub>
+    </td>
+    <td width="33%" valign="top">
+      <img src="docs/assets/feature-agent.svg" width="40" alt=""><br>
+      <b>Skippy, an agent in the room</b><br>
+      <sub>Run it on local Ollama models or OpenRouter. Everyone in the room watches its edits stream in. If a person and the agent edit the same file, the person's edit wins.</sub>
+    </td>
+    <td width="33%" valign="top">
+      <img src="docs/assets/feature-terminal.svg" width="40" alt=""><br>
+      <b>Shared terminals</b><br>
+      <sub>Real PTYs (ConPTY on Windows) in tabs, with explicit <i>Take control</i> / <i>Release input</i>. Run <code>skippy</code> right in the shell.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top">
+      <img src="docs/assets/feature-checkpoints.svg" width="40" alt=""><br>
+      <b>Checkpoints</b><br>
+      <sub>A project snapshot is taken before every agent run. You can review a file-level diff and restore it. Restoring makes a recovery checkpoint first.</sub>
+    </td>
+    <td width="33%" valign="top">
+      <img src="docs/assets/feature-github.svg" width="40" alt=""><br>
+      <b>GitHub in and out</b><br>
+      <sub>Import repos through OAuth. Push selected files, the active file or the whole workspace to any branch, and create the branch if it's missing.</sub>
+    </td>
+    <td width="33%" valign="top">
+      <img src="docs/assets/feature-safety.svg" width="40" alt=""><br>
+      <b>Local-first and gated</b><br>
+      <sub>Only localhost can connect unless you set a token. The agent shell is off by default, and each command needs approval. Secrets are stripped from child processes.</sub>
+    </td>
+  </tr>
+</table>
 
-### Real-time collaborative editing
+## ⚡ Quick start
 
-- Yjs CRDT-backed editing across multiple browser clients
-- Room-based collaboration with host + join approval flow
-- Shared files only visible inside the active room
-- Active file sync and file-sharing controls in the editor explorer
-- Presence awareness, member list, and room state updates
-
-### AI coding assistant
-
-- Skippy harness integrated into the IDE UI
-- Provider support for:
-  - Ollama (local models)
-  - OpenRouter (API-based model access)
-- Live model discovery and validation
-- File editing through tool loops with approval flow
-- Agent run protection against conflicting edits during active sessions
-
-### Code execution and project actions
-
-- Run the current file through the Python API
-- Uses local Python/JavaScript runtimes when available
-- GitHub push workflow for selected files, active file, or full workspace
-- Import files from GitHub into the collaborative workspace
-
-### Safety and control
-
-- Shell tools are disabled by default
-- Shell commands require a deliberate approval choice in the harness UI
-- The harness enforces tool validation before starting a run
-- Human edits are preserved when an agent edit conflict occurs
-
-## Tech stack
-
-### Frontend
-
-- React 19
-- Vite
-- Monaco Editor
-- TypeScript
-- Yjs and y-websocket
-- Tailwind styling
-
-### Backend
-
-- Python 3.10+
-- FastAPI
-- Uvicorn
-- httpx
-
-### Collaboration layer
-
-- Node.js
-- ws WebSocket server
-- Yjs, y-protocols, lib0
-
-### AI harness
-
-- Python runtime with Skippy harness
-- OpenAI-compatible provider support
-- Ollama and OpenRouter specific integration
-- File, shell, and session management tooling
-
-## Repository layout
-
-```text
-.
-├── README.md
-├── .env.example
-├── package.json
-├── render.yaml
-├── requirements.txt
-├── setup.ps1
-├── scripts/
-│   ├── dev.mjs
-│   └── serve.mjs
-├── tests/
-│   ├── browser-smoke.mjs
-│   ├── collab.test.mjs
-│   ├── github.test.mjs
-│   └── test_bridge.py
-├── skippy_paradox/
-│   ├── backend/
-│   ├── backend-socket/
-│   ├── frontend/
-│   ├── COMPLETE_DOCUMENTATION.md
-│   ├── DEPLOYMENT.md
-│   ├── Readme.md
-│   └── AGENTIC_HARNESS_SPEC.md
-├── Skippy_harness/
-│   └── ... Python harness sources and tests
-├── .venv310/
-├── node_modules/
-└── artifacts/
-```
-
-## Prerequisites
-
-- Node.js
-- Python 3.10+
-- uv
-- Ollama (optional, for local model usage)
-
-## Quick start
-
-### Recommended local setup
-
-Windows:
+> [!NOTE]
+> You need **Node ≥ 18** (20 LTS recommended) and **[uv](https://docs.astral.sh/uv/)**. uv downloads Python 3.10 for you if needed. **[Ollama](https://ollama.com)** is optional and is only used for local models.
 
 ```powershell
-.\setup.ps1
-npm.cmd start
+git clone https://github.com/Arnab-apk/Finalboss.git; cd Finalboss
+.\setup.ps1          # venv + Python deps + npm ci + frontend build
+npm.cmd start        # serves the built IDE on http://localhost:3100
 ```
 
-This creates the Python virtual environment, installs project dependencies, builds the frontend, and launches the full stack.
+Open **http://localhost:3100**, click **Collab** and create a room, then send the room code to a teammate. Use `npm.cmd run dev` instead of `start` for Vite hot reload. Copy `.env.example` to `.env` to configure models and access.
 
-### Run the stack manually
+<details>
+<summary><b>macOS / Linux (experimental)</b></summary>
 
-From the repo root:
+<br>
+
+The code has POSIX paths (`$SHELL` terminals and a bubblewrap/seatbelt sandbox for the CLI), but no setup script exists for these platforms and nothing is tested on them yet. Set it up manually:
+
+```bash
+uv venv --python 3.10 .venv310
+uv pip install --python .venv310/bin/python -r requirements.txt
+npm ci --prefix skippy_paradox/frontend && npm ci --prefix skippy_paradox/backend-socket
+npm run build && npm start
+```
+
+`node-pty` may need a native toolchain if no prebuilt binary matches your platform.
+
+</details>
+
+## 🧭 How it works
+
+Your browser only talks to **:3100**. That server hands the SPA to the browser and proxies all other traffic to the services behind it.
+
+```mermaid
+flowchart LR
+  UI["Browser<br/>React 19 · Monaco · xterm.js · Yjs"]
+  UI -- "HTTP + WS" --> IDE["IDE server :3100<br/>Vite dev or serve.mjs"]
+  IDE -- "/api/*" --> API["FastAPI :8100<br/>auth · github · run code · harness"]
+  IDE -- "/collab-ws · /workspace-api" --> COL["Collab server :4100<br/>Node · ws · Yjs · node-pty"]
+  API -- "spawn per run · NDJSON" --> WW["Skippy web worker"]
+  WW --> OLL[("Ollama")]
+  COL -- "PTY" --> SH["Shell → skippy CLI"]
+  SH --> LLM[("Ollama · OpenRouter · OpenAI · Groq · …")]
+  COL --> DISK[(".skippy-ide/<br/>projects + checkpoints")]
+  UI -. "direct HTTPS" .-> EXT[("OpenRouter · GitHub push")]
+```
+
+| Service | Port | Lives in | Role |
+|---|---|---|---|
+| IDE server | `3100` | `scripts/dev.mjs`, `scripts/serve.mjs` | Serves the SPA and reverse-proxies HTTP and WebSocket traffic |
+| API | `8100` (127.0.0.1) | `skippy_paradox/backend` | GitHub OAuth, the read-only GitHub proxy, code execution and Ollama agent runs |
+| Collab server | `4100` | `skippy_paradox/backend-socket` | Rooms, Yjs docs, chat and voice signalling, PTY terminals, projects, checkpoints, the agent lock |
+| Skippy harness | n/a | `Skippy_harness` | Python coding agent. It runs as a per-run web worker or as the interactive `skippy` CLI |
+
+<details>
+<summary><b>Where the agent actually runs</b></summary>
+
+<br>
+
+- **Ollama in the Harness panel:** the browser claims the room's agent lock, which takes a checkpoint. FastAPI then spawns a `skippy_harness.web_worker` process in a temp dir and streams NDJSON events back. Tools: `read_file`, `write_file`, `str_replace`, `list_files` and `write_todos`. `bash` is added only when `SKIPPY_ALLOW_SHELL=true`, and each command needs approval.
+- **OpenRouter in the Harness panel:** runs entirely in the browser with its own tool loop (at most 12 steps, no shell). It calls `openrouter.ai` directly with your key.
+- **`skippy` in a terminal:** the full CLI with 10 providers (nvidia, openrouter, openai, groq, deepseek, gemini, mistral, together, ollama, custom), slash commands (`/provider /model /rewind /sessions /compact /tools`) and flags (`--resume --provider --model --check`). It holds a heartbeat lease on the same room agent lock, so the panel and the terminal never both run an agent at once.
+
+</details>
+
+## 🛠 Using it
+
+<details>
+<summary><b>Collaborate in a room</b></summary>
+
+<br>
+
+1. Click **Collab** and create a room with a display name.
+2. Share the room code. Teammates request to join and the host approves them.
+3. The host shares, unshares or reorders files. Shared files sync live with cursors and presence.
+4. Chat in the room panel, or join the voice lobby (peer-to-peer WebRTC audio).
+
+If the host leaves, the next member becomes host. When a room empties, it is deleted.
+
+</details>
+
+<details>
+<summary><b>Ask Skippy to change code</b></summary>
+
+<br>
+
+1. Open the **Harness** panel and pick **Ollama** or **OpenRouter**, then pick a model.
+2. Describe the change. Tool calls and file edits stream into the room as they happen.
+3. If a collaborator edited a file mid-run, Skippy's edit to that file is rejected and the human's text is kept.
+4. Open **Review changes** to diff against the automatic pre-run checkpoint, and restore it if needed.
+
+</details>
+
+<details>
+<summary><b>Saved projects, terminals and checkpoints</b></summary>
+
+<br>
+
+1. **Save project** stores the browser files on disk. **Import folder** copies a local folder's UTF-8 text files. Saved projects live under `.skippy-ide/<id>/files`.
+2. Editor changes save automatically. If the disk changed underneath you, choose **Use disk version** or **Keep editor version**.
+3. Open **Terminal** and run `skippy` or `skippy --resume`. The selected provider, model and OpenRouter key are passed to new shells. Press <kbd>Ctrl</kbd>+<kbd>C</kbd> to interrupt, and <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> / <kbd>V</kbd> to copy and paste.
+4. Use **+** to add terminal tabs, and **Take control** / **Release input** to hand the keyboard around. Unviewed idle shells close after 15 minutes.
+5. Restoring a checkpoint requires that no agent is running and that all terminals are closed.
+
+When the room host opens a project, it becomes the room's shared file set. Saved projects and checkpoints survive restarts. Live rooms and terminal processes do not.
+
+</details>
+
+<details>
+<summary><b>GitHub import and push</b></summary>
+
+<br>
+
+- **Import** uses a GitHub OAuth app. Set `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`, and when running locally set `FRONTEND_URL=http://localhost:3100` so the OAuth popup can post back.
+- **Push** uses a personal access token. The browser sends it straight to `api.github.com` and keeps it in local storage. Pick files, the active file or the whole workspace, and a branch. Missing branches are created from the default branch.
+
+</details>
+
+<details>
+<summary><b>Run the current file</b></summary>
+
+<br>
+
+The API tries these runners in order: OnlineCompiler.io (if `ONLINECOMPILER_API_KEY` is set), then local Python / Node / C / C++ / Java with a 10 s timeout, then Judge0, then a local fallback. Local execution is **not sandboxed**.
+
+</details>
+
+## 🔐 Remote access
+
+To use the IDE from another machine on your LAN, set `SKIPPY_ACCESS_TOKEN` in `.env`, restart, and open `http://<host-LAN-IP>:3100`.
+
+> [!WARNING]
+> Terminals are real shells on the host. Use a long random token, and put HTTPS in front of the IDE before you expose it beyond a trusted network. The collab server on **:4100** listens on all interfaces. Room and document channels are guarded by host approval, not by the token.
+
+## ⚙ Configuration
+
+The launcher reads the root `.env` and passes it to all three services. Use `KEY=value` lines with no inline comments.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `OLLAMA_BASE_URL` | `http://localhost:11434/v1` | Ollama endpoint for the harness and terminals |
+| `OLLAMA_MODEL` | `qwen2.5-coder` | Default CLI model when none is chosen |
+| `SKIPPY_ACCESS_TOKEN` | *(empty: localhost only)* | Bearer token for remote harness, workspace and terminal access |
+| `SKIPPY_ALLOW_SHELL` | `false` | Gives the panel agent a `bash` tool. Each command still needs approval |
+| `MAX_AGENT_STEPS` | `20` (panel, max 50) | Agent loop step limit |
+| `LLM_TIMEOUT` | `180` s | LLM request timeout |
+| `SKIPPY_WORKSPACE_ROOT` | `.skippy-ide/` | Where projects and checkpoints are stored |
+| `SKIPPY_PYTHON` | `.venv310` interpreter | Python used for the API and terminal Skippy |
+
+<details>
+<summary><b>More variables: GitHub, code execution, frontend, providers</b></summary>
+
+<br>
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `FRONTEND_URL` | `http://localhost:3000` | CORS origin plus OAuth redirect and `postMessage` target. Set it to `:3100` locally |
+| `FRONTEND_ORIGINS` | *(empty)* | Extra comma-separated CORS origins |
+| `BACKEND_PUBLIC_URL` | `FRONTEND_URL` | OAuth `redirect_uri` base |
+| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | *(empty)* | GitHub OAuth app, required for import |
+| `GITHUB_OAUTH_SCOPES` | `repo read:org read:user` | OAuth scopes |
+| `ONLINECOMPILER_API_KEY` | *(empty)* | First-choice remote code runner |
+| `JUDGE0_API_URL` / `JUDGE0_API_KEY` / `JUDGE0_API_HOST` | RapidAPI CE | Judge0 runner |
+| `OPENROUTER_API_KEY`, `OPENAI_API_KEY`, `GROQ_API_KEY`, `DEEPSEEK_API_KEY`, `GEMINI_API_KEY`, `MISTRAL_API_KEY`, `TOGETHER_API_KEY`, `NVIDIA_API_KEY` | *(empty)* | Provider keys for the `skippy` CLI |
+| `PROVIDER`, `MODEL`, `BASE_URL`, `API_KEY` | auto | CLI provider and model selection (`BASE_URL` + `API_KEY` select the `custom` provider) |
+| `CONTEXT_WINDOW` / `MAX_OUTPUT_TOKENS` | `8192`–`128000` / `4096` | Context budget and completion length |
+| `VITE_API_URL` / `VITE_COLLAB_URL` | *(empty: proxy)* | Build-time origins for split deployments |
+| `VITE_GEMINI_API_KEYS` | *(empty)* | Comma-separated keys for the Gemini chat tab |
+
+Don't put `PORT=` in the root `.env`. It overrides the collab server's `4100` and breaks the proxies.
+
+</details>
+
+## 🧪 Development
+
+| Command | What it does |
+|---|---|
+| `npm.cmd run dev` | API, collab server and Vite with HMR on `:3100` |
+| `npm.cmd start` | Same stack, serving the prebuilt `dist` (run `build` first) |
+| `npm.cmd run build` / `typecheck` | Frontend production build / `tsc -b` |
+| `npm.cmd run test:collab` | Two-client Yjs sync test |
+| `npm.cmd run test:github` | GitHub push service tests |
+| `npm.cmd run test:workspaces` | Workspace, checkpoint and PTY tests (the PTY test is Windows-only) |
+| `npm.cmd run test:workspace-browser` | Playwright end-to-end run. Needs `npm install` at the root |
+
+<details>
+<summary><b>Python tests and the smoke test</b></summary>
+
+<br>
 
 ```powershell
-npm.cmd start
-```
-
-The root launcher starts all required services together.
-
-## Default ports
-
-- IDE: http://localhost:3100
-- Python API: http://localhost:8100
-- Collaboration server: http://localhost:4100
-
-Press Ctrl+C in the launcher terminal to stop all services.
-
-## Using the app
-
-### Shared collaboration workflow
-
-1. Open the IDE at http://localhost:3100.
-2. Click Collab and create a room with a display name.
-3. Share the room code with the second participant.
-4. The other person joins the same room and waits for approval from the host.
-5. Shared files appear in the explorer and are synchronized in real time.
-
-### AI-assisted coding workflow
-
-1. Open the Skippy Harness panel in the IDE.
-2. Select Ollama or OpenRouter as the provider.
-3. Pick an installed or available model.
-4. Ask the agent to modify files, inspect code, or create new project assets.
-5. Review tool output and file diffs in the room as the run progresses.
-
-The harness uses the room's shared workspace, so participants can watch changes as the agent works.
-
-### Remote access
-
-For access from another machine on the same network:
-
-1. Copy `.env.example` to `.env`
-2. Set a strong `SKIPPY_ACCESS_TOKEN`
-3. Restart the app
-4. Share the LAN IP of the host machine on port 3100
-
-Example:
-
-```text
-http://<your-computer-LAN-IP>:3100
-```
-
-Use HTTPS when exposing the app beyond a trusted local network.
-
-## Environment variables
-
-The project uses root-level environment settings for the harness and access control. See `.env.example` for the default values.
-
-Important keys include:
-
-- `OLLAMA_BASE_URL`
-- `OLLAMA_MODEL`
-- `SKIPPY_ACCESS_TOKEN`
-- `SKIPPY_ALLOW_SHELL`
-- `MAX_AGENT_STEPS`
-- `LLM_TIMEOUT`
-
-The Python backend and socket service also use environment-based configuration for CORS, GitHub integration, and deployment settings.
-
-## GitHub integration
-
-The app includes GitHub push and import workflows. You can:
-
-- push selected shared files, the active file, or the whole workspace,
-- target a branch and repository,
-- review the staged file list before upload,
-- create a branch from the default branch when needed.
-
-This feature requires a valid GitHub PAT with the necessary repository permissions.
-
-## Validation and tests
-
-The project includes unit and smoke tests for the collaboration and GitHub features. Common validation commands:
-
-```powershell
-npm.cmd run typecheck
-npm.cmd run build
-npm.cmd run test:github
-npm.cmd run test:collab
 .\.venv310\Scripts\python.exe -m unittest discover -s tests -p test_bridge.py -v
 $env:PYTHONPATH = "$PWD\Skippy_harness"
 .\.venv310\Scripts\python.exe -m unittest discover -s Skippy_harness/tests -v
-node tests/browser-smoke.mjs
+node tests/browser-smoke.mjs   # needs the stack running on :3100
 ```
 
-The repository has been validated with harness tests, bridge tests, GitHub request tests, a two-client Yjs integration check, and a browser-based smoke workflow.
+</details>
 
-## Notes and limitations
+<details>
+<summary><b>Repository layout</b></summary>
 
-- Chat room and live collaboration state are held in memory by the socket server
-- Restarting the collaboration service clears active rooms
-- Browser-local storage caches editor files; saved projects are persisted under `.skippy-ide/` on the IDE server.
-- The terminal runs the existing Python CLI in the saved project directory. The AI panel retains its existing transport and saves accepted edits to that directory.
-- Shell execution is intentionally gated and requires a user-approved action
+<br>
 
-## Summary
+```text
+.
+├── scripts/                 dev.mjs (launcher) · serve.mjs (static IDE server + proxies)
+├── skippy_paradox/
+│   ├── frontend/            React 19 + Vite + Monaco + xterm.js IDE
+│   ├── backend/             FastAPI: auth, github, judge0, harness routers
+│   └── backend-socket/      Node collab server: rooms, Yjs, PTYs, workspaces
+├── Skippy_harness/          Python coding agent: CLI, web worker, tools, providers
+├── tests/                   node:test, Playwright and unittest suites
+├── setup.ps1                Windows bootstrap
+└── render.yaml              Render deployment blueprint
+```
 
-This project is a practical local-first collaborative coding environment with an AI coding agent built in. It is useful for pair programming, shared file editing, model-driven code changes, and quick GitHub sync workflows in a single developer-friendly stack.
+Deeper docs: [`COMPLETE_DOCUMENTATION.md`](skippy_paradox/COMPLETE_DOCUMENTATION.md) · [`AGENTIC_HARNESS_SPEC.md`](skippy_paradox/AGENTIC_HARNESS_SPEC.md) · [`DEPLOYMENT.md`](skippy_paradox/DEPLOYMENT.md)
 
-## Saved projects, terminal Skippy, and checkpoints
+</details>
 
-Install frontend and socket dependencies with `npm install` in each service directory, then run `npm start` from the root. The socket service requires `node-pty`; Windows uses ConPTY.
+## ⚠ Known limitations
 
-1. Click **Save project** to save browser files, or **Import folder** to copy a local folder’s UTF-8 text files into a project. Pick saved projects from the project selector. The folder import excludes binary, large, generated, dependency, and Git files; terminal-created binary assets are retained on disk.
-2. Editor changes save automatically. Terminal input waits for pending saves. Disk changes from commands and Skippy appear in the file explorer and Monaco. Concurrent changes produce a conflict with **Use disk version** and **Keep editor version** choices.
-3. Open **Terminal**, type `skippy` or `skippy --resume`, and use the existing `/model`, `/provider`, tools, and command approvals. The selected provider, model, and existing OpenRouter key are passed to new shells. Use Ctrl+C to interrupt and Ctrl+Shift+C/V to copy or paste.
-4. Use **+** for more terminal tabs, **Release input** and **Take control** for shared viewing, and the top resize handle (or arrow keys) to resize the panel. **Hide terminal panel** preserves the shell. **Close terminal session** ends it. Unviewed idle shells expire after 15 minutes; service shutdown ends terminal processes.
-5. A checkpoint is created before each Skippy run. **Review changes** compares current files to a checkpoint. Restoring requires stopping Skippy and closing terminal sessions, and creates a recovery checkpoint first. Checkpoints include project text and binary files up to 2,000 files / 50 MB, excluding Git, dependency, generated, and harness session directories.
+> [!IMPORTANT]
+> Live rooms, chat and terminal processes are held **in memory** and disappear when the collab server restarts. Saved projects and checkpoints persist on disk.
 
-The room host opens the project for everyone. Room files synchronize with the same disk workspace; terminal Skippy and the AI panel share the room agent lock. Input ownership is separate and can be explicitly released or claimed. Saved projects and checkpoints survive service restarts; live rooms and terminal processes do not. A server access token is required for remote terminal/workspace access.
+- Projects are capped at 2,000 files / 50 MB. Text files over 1 MB are skipped by the editor.
+- Windows is the supported platform. On Windows, the `skippy` CLI's bash tool has no OS sandbox.
+- Terminal Skippy auto-allows read-only shell commands (`ls`, `cat`, `git status`, …). Every other command still needs approval.
 
-Run `npm run test:workspaces`, `npm run typecheck`, and `npm run build` for validation. The workspace integration test uses a real Windows PTY and the existing Python CLI’s help command without making a model API call.
+## 📄 License
+
+No license has been chosen yet, so all rights are reserved by default. The macOS sandbox profile in `Skippy_harness/skippy_harness/sandbox.py` is adapted from [openai/codex](https://github.com/openai/codex) (Apache-2.0).
+
+<p align="right"><a href="#readme">↑ back to top</a></p>
