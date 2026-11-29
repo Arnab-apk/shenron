@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="Shared terminals">
+<title>Shared terminals</title>
+<rect x="8" y="12" width="48" height="40" rx="6" fill="#56C0F2" fill-opacity=".12"/>
+<g fill="none" stroke="#56C0F2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<rect x="8" y="12" width="48" height="40" rx="6"/>
+<path d="M17 28 L24 34 L17 40"/>
+<path d="M29 41 H40"/>
+</g>
+</svg>
